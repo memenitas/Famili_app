@@ -47,3 +47,15 @@ Plataforma web responsive diseñada para centralizar y facilitar la búsqueda de
 3. **Importar la base de datos:** Abrir `http://localhost/phpmyadmin` en el navegador, ir a la pestaña **Importar** (o **SQL**) y ejecutar el archivo `database/famili_app.sql`. Esto creará automáticamente la base de datos `famili_app` con las 5 tablas (`roles`, `usuarios`, `categorias`, `actividades`, `mensajes_contacto`) y los registros de ejemplo.
 4. **Verificar credenciales de conexión** en `config/db.php` (configurado por defecto para XAMPP local: usuario `root` y contraseña vacía `""`).
 5. **Abrir la aplicación en el navegador:** `http://localhost/famili_app/public/index.php`
+   
+------------------------
+
+## Novedades Iteración V2
+- **Formulario de contacto funcional (`detalle.php`):** Guarda las consultas directamente en la tabla `mensajes_contacto`.
+- **Mi Selección (`seleccion.php`):** Gestión de actividades favoritas en sesión (`$_SESSION`) con contador dinámico en cabecera.
+- **Autenticación por roles (`login.php`, `registro.php`, `logout.php`):** Registro con contraseñas encriptadas (`password_hash`) y acceso diferenciado (`Administrador` / `Familia`).
+- **Panel de Administración (`admin.php`):** Alta y baja de actividades y lectura de consultas recibidas.
+
+### Usuarios de prueba (V2)
+- **Administrador:** `admin@famili.app` · Contraseña: `Admin1234`
+- **Familia:** `laura.familia@gmail.com` · Contraseña: `Admin1234`
