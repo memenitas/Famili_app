@@ -1,12 +1,17 @@
 <?php
 require_once __DIR__ . '/../config/db.php';
 
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+$seleccionActual =$_SESSION['seleccion'] ?? [];
+
 // Recoger filtros enviados por GET
 $edad       = isset($_GET['edad']) && $_GET['edad'] !== '' ? (int)$_GET['edad'] : null;
 $municipio  = isset($_GET['municipio']) ? trim($_GET['municipio']) : '';
 $categoria  = isset($_GET['categoria']) && $_GET['categoria'] !== '' ? (int)$_GET['categoria'] : null;
 $precioMax  = isset($_GET['precio_max']) && $_GET['precio_max'] !== '' ? (float)$_GET['precio_max'] : null;
-$inclusiva  = isset($_GET['inclusiva']) && $_GET['inclusiva'] === '1' ? 1 : 0;
+$inclusiva  = isset($_GET['inclusiva']) &&$_GET['inclusiva'] === '1' ? 1 : 0;
 
 // Construir consulta dinámica segura con PDO
 $sql = "SELECT a.*, c.nombre AS categoria_nombre
@@ -15,39 +20,34 @@ $sql = "SELECT a.*, c.nombre AS categoria_nombre
         WHERE 1=1";
 $params = [];
 
-if ($edad !== null) {
-    $sql .= " AND a.edad_min <= :edad AND a.edad_max >= :edad2";
-    $params[':edad']  = $edad;
-    $params[':edad2'] = $edad;
+if ($edad !== null) {$sql .= " AND a.edad_min <= :edad AND a.edad_max >= :edad2";
+    $params[':edad']  =$edad;
+    $params[':edad2'] =$edad;
 }
 
-if ($municipio !== '') {
-    $sql .= " AND a.municipio = :municipio";
-    $params[':municipio'] = $municipio;
+if ($municipio !== '') {$sql .= " AND a.municipio = :municipio";
+    $params[':municipio'] =$municipio;
 }
 
-if ($categoria !== null) {
-    $sql .= " AND a.id_categoria = :categoria";
-    $params[':categoria'] = $categoria;
+if ($categoria !== null) {$sql .= " AND a.id_categoria = :categoria";
+    $params[':categoria'] =$categoria;
 }
 
-if ($precioMax !== null) {
-    $sql .= " AND a.precio <= :precio_max";
-    $params[':precio_max'] = $precioMax;
+if ($precioMax !== null) {$sql .= " AND a.precio <= :precio_max";
+    $params[':precio_max'] =$precioMax;
 }
 
-if ($inclusiva === 1) {
-    $sql .= " AND a.es_inclusiva = 1";
+if ($inclusiva === 1) {$sql .= " AND a.es_inclusiva = 1";
 }
 
 $sql .= " ORDER BY a.creado_en DESC";
 
 $stmt = $pdo->prepare($sql);
 $stmt->execute($params);
-$actividades = $stmt->fetchAll();
+$actividades =$stmt->fetchAll();
 
 // Obtener categorías para el panel lateral
-$categorias = $pdo->query("SELECT id_categoria, nombre FROM categorias ORDER BY id_categoria ASC")->fetchAll();
+$categorias =$pdo->query("SELECT id_categoria, nombre FROM categorias ORDER BY id_categoria ASC")->fetchAll();
 
 $pageTitle = 'Famili App · Catálogo de actividades';
 require_once __DIR__ . '/../includes/header.php';
@@ -79,7 +79,7 @@ require_once __DIR__ . '/../includes/header.php';
                         <label for="categoria" style="display:block; font-size:12px; font-weight:600; color:var(--texto-gris); margin-bottom:6px;">Categoría</label>
                         <select name="categoria" id="categoria" style="width:100%; padding:8px 12px; border:1px solid var(--borde-suave); border-radius:8px; font-family:inherit; background:var(--blanco);">
                             <option value="">Todas las categorías</option>
-                            <?php foreach ($categorias as $cat): ?>
+                            <?php foreach ($categorias as$cat): ?>
                                 <option value="<?= $cat['id_categoria'] ?>" <?= $categoria === (int)$cat['id_categoria'] ? 'selected' : '' ?>>
                                     <?= htmlspecialchars($cat['nombre']) ?>
                                 </option>
@@ -121,7 +121,7 @@ require_once __DIR__ . '/../includes/header.php';
                     </div>
                 <?php else: ?>
                     <div class="grid-activities">
-                        <?php foreach ($actividades as $act): ?>
+                        <?php foreach ($actividades as$act): ?>
                             <article class="activity-card">
                                 <div class="activity-thumb">
                                     <?= htmlspecialchars($act['categoria_nombre']) ?>
@@ -147,6 +147,15 @@ require_once __DIR__ . '/../includes/header.php';
                                     <a href="detalle.php?id=<?= (int)$act['id_actividad'] ?>" class="btn btn-primary btn-full">
                                         Ver detalle
                                     </a>
+
+                                    <?php $estaGuardada = in_array((int)$act['id_actividad'],$seleccionActual, true); ?>
+                                    <form action="toggle_seleccion.php" method="POST" style="margin-top: 6px;">
+                                        <input type="hidden" name="id_actividad" value="<?= (int)$act['id_actividad'] ?>">
+                                        <input type="hidden" name="redirect" value="<?= htmlspecialchars($_SERVER['REQUEST_URI']) ?>">
+                                        <button type="submit" class="btn btn-outline btn-full">
+                                            <?= $estaGuardada ? '♥ Guardada en selección' : '♡ Guardar en selección' ?>
+                                        </button>
+                                    </form>
                                 </div>
                             </article>
                         <?php endforeach; ?>
