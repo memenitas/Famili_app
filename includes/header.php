@@ -3,6 +3,9 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 $pageTitle = $pageTitle ?? 'Famili App · Actividades infantiles en Vilassar de Mar y el Maresme';
+$totalSeleccion = isset($_SESSION['seleccion']) && is_array($_SESSION['seleccion']) ? count($_SESSION['seleccion']) : 0;
+$usuarioLogueado = isset($_SESSION['id_usuario']);
+$esAdmin = isset($_SESSION['id_rol']) && (int)$_SESSION['id_rol'] === 1;
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -22,12 +25,24 @@ $pageTitle = $pageTitle ?? 'Famili App · Actividades infantiles en Vilassar de 
             <nav class="nav-links">
                 <a href="catalogo.php">Explorar actividades</a>
                 <a href="index.php#categorias">Categorías</a>
-                <a href="index.php#sobre-nosotros">Sobre nosotros</a>
+                <?php if ($esAdmin): ?>
+                    <a href="admin.php" style="color: var(--terracota); font-weight: 600;">Panel Admin</a>
+                <?php endif; ?>
             </nav>
 
             <div class="nav-actions">
-                <a href="catalogo.php" class="btn btn-outline">♡ Mi Selección</a>
-                <a href="#acceso" class="btn btn-primary">Ingresar / Registro</a>
+                <a href="seleccion.php" class="btn btn-outline">
+                    <?= $totalSeleccion > 0 ? '♥' : '♡' ?> Mi Selección<?= $totalSeleccion > 0 ? " ($totalSeleccion)" : '' ?>
+                </a>
+
+                <?php if ($usuarioLogueado): ?>
+                    <span style="font-size: 13px; font-weight: 600; color: var(--texto-oscuro);">
+                        Hola, <?= htmlspecialchars($_SESSION['usuario_nombre']) ?>
+                    </span>
+                    <a href="logout.php" class="btn btn-outline">Salir</a>
+                <?php else: ?>
+                    <a href="login.php" class="btn btn-primary">Ingresar / Registro</a>
+                <?php endif; ?>
             </div>
         </div>
     </header>
