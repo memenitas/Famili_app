@@ -364,3 +364,27 @@ a {
         grid-template-columns: 1fr;
     }
 }
+
+/* === Mejoras de Accesibilidad (V3 - WCAG) === */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+    outline: 3px solid var(--verde-bosque);
+    outline-offset: 2px;
+    border-radius: 6px;
+}
+
+.btn-primary:focus-visible,
+.btn-outline:focus-visible {
+    outline: 3px solid var(--terracota);
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * {
+        transition: none !important;
+        animation: none !important;
+    }
+}
