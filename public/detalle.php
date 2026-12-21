@@ -20,6 +20,18 @@ if (!$actividad) {
     exit;
 }
 
+// Imágenes por categoría (las mismas que en index.php)
+$imagenesCategoria = [
+    1 => 'https://images.unsplash.com/photo-1612872087720-bb876e2e67d1?auto=format&fit=crop&w=800&q=80', // Deportes (Voleibol)
+    2 => 'https://images.unsplash.com/photo-1513364776144-60967b0f800f?auto=format&fit=crop&w=800&q=80', // Artes plásticas y Talleres
+    3 => 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=800&q=80', // Música y Danza
+    4 => 'https://images.unsplash.com/photo-1485827404703-89b55fcc595e?auto=format&fit=crop&w=800&q=80', // Tecnología y Robótica
+    5 => 'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=800&q=80', // Idiomas
+    6 => 'https://images.unsplash.com/photo-1427504494785-3a9ca7044f45?auto=format&fit=crop&w=800&q=80', // Refuerzo Escolar
+];
+$imagenDefecto = 'https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?auto=format&fit=crop&w=800&q=80';
+$imgUrl = $imagenesCategoria[(int)$actividad['id_categoria']] ?? $imagenDefecto;
+
 // Variables para feedback del formulario de contacto
 $mensajeExito = '';
 $mensajeError = '';
@@ -59,11 +71,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['enviar_consulta'])) {
     }
 }
 
+$esAdmin = isset($_SESSION['id_rol']) && (int)$_SESSION['id_rol'] === 1;
 $estaGuardada = in_array($id, $_SESSION['seleccion'] ?? [], true);
+
+// Preparar texto de búsqueda para el mapa
+$direccionMapa = trim(($actividad['direccion'] ?? '') . ', ' . ($actividad['municipio'] ?? 'Vilassar de Mar') . ', Barcelona, Spain');
 
 $pageTitle = 'Famili App · ' . $actividad['titulo'];
 require_once __DIR__ . '/../includes/header.php';
 ?>
+
+<!-- Estilos de Leaflet para el mapa interactivo -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 
 <main class="section">
     <div class="container">
@@ -76,8 +95,10 @@ require_once __DIR__ . '/../includes/header.php';
         <div style="display: grid; grid-template-columns: 1.5fr 1fr; gap: 32px; align-items: start;">
             <!-- Columna izquierda: información principal -->
             <div>
-                <div style="height: 260px; background: var(--bg-beige); border-radius: 16px; display: flex; align-items: center; justify-content: center; color: var(--verde-bosque); font-weight: 600; margin-bottom: 20px;">
-                    <?= htmlspecialchars($actividad['categoria_nombre']) ?> · <?= htmlspecialchars($actividad['municipio']) ?>
+                <div style="height: 280px; background: var(--bg-beige); border-radius: 16px; overflow: hidden; margin-bottom: 20px;">
+                    <img src="<?= htmlspecialchars($imgUrl) ?>"
+                         alt="<?= htmlspecialchars($actividad['titulo']) ?>"
+                         style="width: 100%; height: 100%; object-fit: cover; display: block;">
                 </div>
 
                 <div class="badges" style="margin-bottom: 12px;">
@@ -103,23 +124,31 @@ require_once __DIR__ . '/../includes/header.php';
                 </p>
 
                 <h2 style="font-size: 18px; color: var(--texto-oscuro); margin-bottom: 10px;">Ubicación</h2>
-                <div style="background: var(--bg-beige); padding: 18px; border-radius: 12px; margin-bottom: 20px;">
+                <div style="background: var(--bg-beige); padding: 18px; border-radius: 12px; margin-bottom: 14px;">
                     <strong><?= htmlspecialchars($actividad['direccion'] ?? 'Dirección a consultar') ?></strong>
                     <p style="font-size: 13px; color: var(--texto-gris);">
                         <?= htmlspecialchars($actividad['municipio']) ?> (<?= htmlspecialchars($actividad['codigo_postal'] ?? '') ?>) · Maresme
                     </p>
                 </div>
 
+                <!-- Contenedor del mapa interactivo (Leaflet / OpenStreetMap) -->
+                <div id="mapa-actividad"
+                     aria-label="Mapa de ubicación de <?= htmlspecialchars($actividad['titulo']) ?>"
+                     style="width: 100%; height: 260px; border-radius: 12px; border: 1px solid var(--borde-suave); margin-bottom: 20px; z-index: 1;">
+                </div>
+
                 <div style="display: flex; flex-wrap: wrap; gap: 10px;">
                     <a href="catalogo.php" class="btn btn-outline">← Volver al catálogo</a>
 
-                    <form action="toggle_seleccion.php" method="POST">
-                        <input type="hidden" name="id_actividad" value="<?= $id ?>">
-                        <input type="hidden" name="redirect" value="detalle.php?id=<?= $id ?>">
-                        <button type="submit" class="btn btn-outline">
-                            <?= $estaGuardada ? '♥ Guardada en Mi Selección' : '♡ Guardar en Mi Selección' ?>
-                        </button>
-                    </form>
+                    <?php if (!$esAdmin): ?>
+                        <form action="toggle_seleccion.php" method="POST">
+                            <input type="hidden" name="id_actividad" value="<?= $id ?>">
+                            <input type="hidden" name="redirect" value="detalle.php?id=<?= $id ?>">
+                            <button type="submit" class="btn btn-outline">
+                                <?= $estaGuardada ? '♥ Guardada en Mi Selección' : '♡ Guardar en Mi Selección' ?>
+                            </button>
+                        </form>
+                    <?php endif; ?>
                 </div>
             </div>
 
@@ -142,13 +171,13 @@ require_once __DIR__ . '/../includes/header.php';
                 <h3 style="font-size: 16px; color: var(--texto-oscuro); margin-bottom: 12px;">Contactar / Solicitar plaza</h3>
 
                 <?php if ($mensajeExito !== ''): ?>
-                    <div style="background: #E6F4EA; border: 1px solid #2D6A4F; color: #1E4620; padding: 12px; border-radius: 10px; font-size: 13px; margin-bottom: 16px;">
+                    <div role="status" style="background: #E6F4EA; border: 1px solid #2D6A4F; color: #1E4620; padding: 12px; border-radius: 10px; font-size: 13px; margin-bottom: 16px;">
                         <?= htmlspecialchars($mensajeExito) ?>
                     </div>
                 <?php endif; ?>
 
                 <?php if ($mensajeError !== ''): ?>
-                    <div style="background: #FDE8E8; border: 1px solid #C2410C; color: #9B1C1C; padding: 12px; border-radius: 10px; font-size: 13px; margin-bottom: 16px;">
+                    <div role="alert" style="background: #FDE8E8; border: 1px solid #C2410C; color: #9B1C1C; padding: 12px; border-radius: 10px; font-size: 13px; margin-bottom: 16px;">
                         <?= htmlspecialchars($mensajeError) ?>
                     </div>
                 <?php endif; ?>
@@ -194,4 +223,40 @@ require_once __DIR__ . '/../includes/header.php';
     </div>
 </main>
 
+<!-- Script de Leaflet para inicializar el mapa interactivo -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    (function () {
+        var latDefecto = 41.5036;
+        var lonDefecto = 2.3905;
+        var titulo = <?= json_encode($actividad['titulo']) ?>;
+        var direccionTexto = <?= json_encode($actividad['direccion'] ?? $actividad['municipio']) ?>;
+        var query = <?= json_encode($direccionMapa) ?>;
+
+        var mapa = L.map('mapa-actividad').setView([latDefecto, lonDefecto], 15);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; OpenStreetMap'
+        }).addTo(mapa);
+
+        var marcador = L.marker([latDefecto, lonDefecto]).addTo(mapa)
+            .bindPopup('<strong>' + titulo + '</strong><br>' + direccionTexto)
+            .openPopup();
+
+        fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(query))
+            .then(function (resp) { return resp.json(); })
+            .then(function (datos) {
+                if (datos && datos.length > 0) {
+                    var lat = parseFloat(datos[0].lat);
+                    var lon = parseFloat(datos[0].lon);
+                    mapa.setView([lat, lon], 16);
+                    marcador.setLatLng([lat, lon]).openPopup();
+                }
+            })
+            .catch(function () {});
+    })();
+</script>
+
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>
+

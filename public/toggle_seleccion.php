@@ -3,6 +3,17 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
+// Solo usuarios logueados con rol Familia pueden guardar favoritos
+if (!isset($_SESSION['id_usuario'])) {
+    header('Location: login.php');
+    exit;
+}
+
+if ((int)($_SESSION['id_rol'] ?? 0) === 1) {
+    header('Location: admin.php');
+    exit;
+}
+
 if (!isset($_SESSION['seleccion']) || !is_array($_SESSION['seleccion'])) {
     $_SESSION['seleccion'] = [];
 }
@@ -11,7 +22,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $idActividad = isset($_POST['id_actividad']) ? (int)$_POST['id_actividad'] : 0;
     $redirect    = $_POST['redirect'] ?? 'catalogo.php';
 
-    // Evitar redirecciones externas por seguridad
     if (strpos($redirect, 'http') === 0 || strpos($redirect, '//') === 0) {
         $redirect = 'catalogo.php';
     }
