@@ -3,9 +3,11 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 $pageTitle = $pageTitle ?? 'Famili App · Actividades infantiles en Vilassar de Mar y el Maresme';
-$totalSeleccion = isset($_SESSION['seleccion']) && is_array($_SESSION['seleccion']) ? count($_SESSION['seleccion']) : 0;
 $usuarioLogueado = isset($_SESSION['id_usuario']);
 $esAdmin = isset($_SESSION['id_rol']) && (int)$_SESSION['id_rol'] === 1;
+$totalSeleccion = ($usuarioLogueado && !$esAdmin && isset($_SESSION['seleccion']) && is_array($_SESSION['seleccion']))
+    ? count($_SESSION['seleccion'])
+    : 0;
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -16,13 +18,13 @@ $esAdmin = isset($_SESSION['id_rol']) && (int)$_SESSION['id_rol'] === 1;
     <link rel="stylesheet" href="../assets/css/styles.css">
 </head>
 <body>
-    <header class="navbar">
+    <header class="navbar" role="banner">
         <div class="container navbar-inner">
-            <a href="index.php" class="logo">
+            <a href="index.php" class="logo" aria-label="Famili App - Ir al inicio">
                 <span class="f1">F</span><span class="f2">a</span><span class="f3">mili</span> <span class="f4">App</span>
             </a>
 
-            <nav class="nav-links">
+            <nav class="nav-links" aria-label="Navegación principal">
                 <a href="catalogo.php">Explorar actividades</a>
                 <a href="index.php#categorias">Categorías</a>
                 <?php if ($esAdmin): ?>
@@ -31,11 +33,12 @@ $esAdmin = isset($_SESSION['id_rol']) && (int)$_SESSION['id_rol'] === 1;
             </nav>
 
             <div class="nav-actions">
-                <a href="seleccion.php" class="btn btn-outline">
-                    <?= $totalSeleccion > 0 ? '♥' : '♡' ?> Mi Selección<?= $totalSeleccion > 0 ? " ($totalSeleccion)" : '' ?>
-                </a>
-
                 <?php if ($usuarioLogueado): ?>
+                    <?php if (!$esAdmin): ?>
+                        <a href="seleccion.php" class="btn btn-outline" aria-label="Mi Selección: <?= $totalSeleccion ?> actividades guardadas">
+                            <?= $totalSeleccion > 0 ? '♥' : '♡' ?> Mi Selección<?= $totalSeleccion > 0 ? " ($totalSeleccion)" : '' ?>
+                        </a>
+                    <?php endif; ?>
                     <span style="font-size: 13px; font-weight: 600; color: var(--texto-oscuro);">
                         Hola, <?= htmlspecialchars($_SESSION['usuario_nombre']) ?>
                     </span>
