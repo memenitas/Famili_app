@@ -12,7 +12,8 @@ Plataforma web responsive diseñada para centralizar y facilitar la búsqueda de
 
 - **V1 (09/12/2026) – Planificación y primera versión funcional:** Base de datos relacional en MySQL, estructura modular en PHP con conexión PDO, diseño visual aplicado según el Manual de Estilo, página de inicio dinámica, catálogo con filtros multicriterio (edad, categoría, municipio, precio e inclusión NEE) y ficha detallada de cada actividad.
 - **V2 (16/12/2026) – Seguiment i evolució:** Formulario funcional de contacto/solicitud de plaza conectado a `mensajes_contacto`, listado «Mi Selección», registro/inicio de sesión por roles y panel de administración (Backoffice).
-- **V3 (23/12/2026) – Validació i versió final:** Integración de mapa interactivo (Leaflet/OpenStreetMap), auditoría de accesibilidad y pruebas de usuario final.
+- * **V3 (21/12/2026) – Validación y versión final:** Integración de mapa interactivo (Leaflet / OpenStreetMap) en la ficha de detalle, imágenes dinámicas por categoría en portada, catálogo y detalle, botón rápido de favoritos en portada, corrección del control de acceso en «Mi Selección» (solo disponible para familias con sesión iniciada y reinicio al cerrar sesión), auditoría de accesibilidad (WCAG) y pruebas de usuario final.
+
 
 ---
 
