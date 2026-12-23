@@ -11,7 +11,7 @@ if (isset($_SESSION['id_usuario'])) {
     exit;
 }
 
-$error = '';
+$error     = '';
 $nombre    = '';
 $apellidos = '';
 $email     = '';
@@ -80,12 +80,12 @@ require_once __DIR__ . '/../includes/header.php';
             </p>
 
             <?php if ($error !== ''): ?>
-                <div style="background: #FDE8E8; border: 1px solid #C2410C; color: #9B1C1C; padding: 12px; border-radius: 10px; font-size: 13px; margin-bottom: 16px;">
+                <div role="alert" class="alert-error">
                     <?= htmlspecialchars($error) ?>
                 </div>
             <?php endif; ?>
 
-            <form action="registro.php" method="POST" style="display: flex; flex-direction: column; gap: 14px;">
+            <form action="registro.php" method="POST" novalidate style="display: flex; flex-direction: column; gap: 14px;">
                 <div>
                     <label for="nombre" style="display:block; font-size:12px; font-weight:600; color:var(--texto-gris); margin-bottom:4px;">Nombre *</label>
                     <input type="text" name="nombre" id="nombre" required

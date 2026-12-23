@@ -24,6 +24,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($email === '' || $password === '') {
         $error = 'Por favor, ingresá tu correo y contraseña.';
+    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $error = 'El formato del correo electrónico no es válido.';
     } else {
         $stmt = $pdo->prepare("SELECT id_usuario, nombre, email, password, id_rol FROM usuarios WHERE email = :email");
         $stmt->execute([':email' => $email]);
@@ -60,12 +62,12 @@ require_once __DIR__ . '/../includes/header.php';
             </p>
 
             <?php if ($error !== ''): ?>
-                <div style="background: #FDE8E8; border: 1px solid #C2410C; color: #9B1C1C; padding: 12px; border-radius: 10px; font-size: 13px; margin-bottom: 16px;">
+                <div role="alert" class="alert-error">
                     <?= htmlspecialchars($error) ?>
                 </div>
             <?php endif; ?>
 
-            <form action="login.php" method="POST" style="display: flex; flex-direction: column; gap: 14px;">
+            <form action="login.php" method="POST" novalidate style="display: flex; flex-direction: column; gap: 14px;">
                 <div>
                     <label for="email" style="display:block; font-size:12px; font-weight:600; color:var(--texto-gris); margin-bottom:4px;">Correo electrónico</label>
                     <input type="email" name="email" id="email" required

@@ -8,7 +8,7 @@ if (session_status() === PHP_SESSION_NONE) {
 $categorias = $pdo->query("SELECT id_categoria, nombre FROM categorias ORDER BY nombre ASC")->fetchAll();
 
 // Recoger filtros GET
-$edad       = isset($_GET['edad']) && $_GET['edad'] !== '' ? (int)$_GET['edad'] : null;
+$rangoEdad  = isset($_GET['rango_edad']) ? trim($_GET['rango_edad']) : '';
 $idCat      = isset($_GET['id_categoria']) && $_GET['id_categoria'] !== '' ? (int)$_GET['id_categoria'] : null;
 $municipio  = isset($_GET['municipio']) ? trim($_GET['municipio']) : '';
 $precioMax  = isset($_GET['precio_max']) && $_GET['precio_max'] !== '' ? (float)$_GET['precio_max'] : null;
@@ -17,9 +17,12 @@ $inclusiva  = isset($_GET['es_inclusiva']) && $_GET['es_inclusiva'] === '1';
 $where  = [];
 $params = [];
 
-if ($edad !== null) {
-    $where[] = ':edad BETWEEN a.edad_min AND a.edad_max';
-    $params[':edad'] = $edad;
+if ($rangoEdad !== '' && strpos($rangoEdad, '-') !== false) {
+    [$minSel, $maxSel] = array_map('intval', explode('-', $rangoEdad, 2));
+    // Solapamiento de rangos: la actividad incluye al menos parte de ese rango etario
+    $where[] = 'a.edad_min <= :rango_max AND a.edad_max >= :rango_min';
+    $params[':rango_min'] = $minSel;
+    $params[':rango_max'] = $maxSel;
 }
 if ($idCat !== null) {
     $where[] = 'a.id_categoria = :id_cat';
@@ -50,14 +53,13 @@ $stmt = $pdo->prepare($sql);
 $stmt->execute($params);
 $actividades = $stmt->fetchAll();
 
-// Imágenes por categoría (Deportes ahora con foto de voleibol)
 $imagenesCategoria = [
-    1 => 'https://images.unsplash.com/photo-1612872087720-bb876e2e67d1?auto=format&fit=crop&w=800&q=80', // Deportes (Voleibol)
-    2 => 'https://images.unsplash.com/photo-1513364776144-60967b0f800f?auto=format&fit=crop&w=800&q=80', // Artes plásticas y Talleres
-    3 => 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=800&q=80', // Música y Danza
-    4 => 'https://images.unsplash.com/photo-1485827404703-89b55fcc595e?auto=format&fit=crop&w=800&q=80', // Tecnología y Robótica
-    5 => 'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=800&q=80', // Idiomas
-    6 => 'https://images.unsplash.com/photo-1427504494785-3a9ca7044f45?auto=format&fit=crop&w=800&q=80', // Refuerzo Escolar
+    1 => 'https://images.unsplash.com/photo-1612872087720-bb876e2e67d1?auto=format&fit=crop&w=800&q=80',
+    2 => 'https://images.unsplash.com/photo-1513364776144-60967b0f800f?auto=format&fit=crop&w=800&q=80',
+    3 => 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=800&q=80',
+    4 => 'https://images.unsplash.com/photo-1485827404703-89b55fcc595e?auto=format&fit=crop&w=800&q=80',
+    5 => 'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=800&q=80',
+    6 => 'https://images.unsplash.com/photo-1427504494785-3a9ca7044f45?auto=format&fit=crop&w=800&q=80',
 ];
 $imagenDefecto = 'https://images.unsplash.com/photo-1503454537195-1dcabb73ffb9?auto=format&fit=crop&w=800&q=80';
 
@@ -75,18 +77,21 @@ require_once __DIR__ . '/../includes/header.php';
             <?= count($actividades) ?> actividad(es) encontrada(s)
         </p>
 
-        <div style="display: grid; grid-template-columns: 260px 1fr; gap: 28px; align-items: start;">
-            <!-- Columna izquierda: Filtros -->
+        <div class="catalogo-layout">
             <aside style="background: var(--blanco); border: 1px solid var(--borde-suave); border-radius: 16px; padding: 20px;">
                 <h2 style="font-size: 16px; color: var(--texto-oscuro); margin-bottom: 16px;">Filtros</h2>
 
-                <form action="catalogo.php" method="GET" style="display: flex; flex-direction: column; gap: 14px;">
+                <form action="catalogo.php" method="GET" novalidate style="display: flex; flex-direction: column; gap: 14px;">
                     <div>
-                        <label for="edad" style="display:block; font-size:12px; font-weight:600; color:var(--texto-gris); margin-bottom:4px;">Edad (años)</label>
-                        <input type="number" name="edad" id="edad" min="0" max="18"
-                               value="<?= $edad !== null ? $edad : '' ?>"
-                               placeholder="Ej. 7"
-                               style="width:100%; padding:8px 10px; border:1px solid var(--borde-suave); border-radius:8px; font-family:inherit;">
+                        <label for="rango_edad" style="display:block; font-size:12px; font-weight:600; color:var(--texto-gris); margin-bottom:4px;">Rango de edad</label>
+                        <select name="rango_edad" id="rango_edad" style="width:100%; padding:8px 10px; border:1px solid var(--borde-suave); border-radius:8px; font-family:inherit; background:var(--blanco);">
+                            <option value="">Todas las edades</option>
+                            <option value="0-2" <?= $rangoEdad === '0-2' ? 'selected' : '' ?>>0 a 2 años</option>
+                            <option value="3-5" <?= $rangoEdad === '3-5' ? 'selected' : '' ?>>3 a 5 años</option>
+                            <option value="6-8" <?= $rangoEdad === '6-8' ? 'selected' : '' ?>>6 a 8 años</option>
+                            <option value="9-12" <?= $rangoEdad === '9-12' ? 'selected' : '' ?>>9 a 12 años</option>
+                            <option value="12-18" <?= $rangoEdad === '12-18' ? 'selected' : '' ?>>12+ años</option>
+                        </select>
                     </div>
 
                     <div>
@@ -123,11 +128,10 @@ require_once __DIR__ . '/../includes/header.php';
                     </label>
 
                     <button type="submit" class="btn btn-primary btn-full">Aplicar filtros</button>
-                    <a href="catalogo.php" style="text-align:center; font-size:13px; color:var(--texto-gris); text-decoration:none;">Limpiar filtros</a>
+                    <a href="catalogo.php" style="text-align:center; font-size:13px; color:var(--texto-gris);">Limpiar filtros</a>
                 </form>
             </aside>
 
-            <!-- Columna derecha: Listado de actividades -->
             <div>
                 <?php if (empty($actividades)): ?>
                     <div style="background: var(--blanco); border: 1px solid var(--borde-suave); border-radius: 16px; padding: 40px; text-align: center;">
@@ -135,7 +139,7 @@ require_once __DIR__ . '/../includes/header.php';
                         <a href="catalogo.php" class="btn btn-outline">Ver todas las actividades</a>
                     </div>
                 <?php else: ?>
-                    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px;">
+                    <div class="catalogo-grid">
                         <?php foreach ($actividades as $act): ?>
                             <?php
                             $idAct = (int)$act['id_actividad'];
@@ -143,32 +147,31 @@ require_once __DIR__ . '/../includes/header.php';
                             $imgUrl = $imagenesCategoria[$idCatItem] ?? $imagenDefecto;
                             $estaGuardada = in_array($idAct, $seleccionActual, true);
                             ?>
-                            <article style="background: var(--blanco); border: 1px solid var(--borde-suave); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column;">
-                                <div style="width: 100%; height: 180px; overflow: hidden; background: var(--bg-beige);">
+                            <article class="activity-card">
+                                <a href="detalle.php?id=<?= $idAct ?>" class="card-img-link" aria-label="Ver detalle de <?= htmlspecialchars($act['titulo']) ?>">
                                     <img src="<?= htmlspecialchars($imgUrl) ?>"
-                                         alt="<?= htmlspecialchars($act['categoria_nombre']) ?>"
-                                         style="width: 100%; height: 100%; object-fit: cover; display: block;">
-                                </div>
+                                         alt="<?= htmlspecialchars($act['titulo']) ?>">
+                                </a>
 
-                                <div style="padding: 18px; display: flex; flex-direction: column; flex: 1;">
-                                    <div class="badges" style="margin-bottom: 10px;">
+                                <div class="activity-body">
+                                    <div class="badges">
                                         <span class="badge"><?= (int)$act['edad_min'] ?> a <?= (int)$act['edad_max'] ?> años</span>
                                         <?php if (!empty($act['es_inclusiva'])): ?>
                                             <span class="badge badge-inclusiva">Adaptada NEE</span>
                                         <?php endif; ?>
                                     </div>
 
-                                    <span style="font-size: 12px; color: var(--texto-gris); margin-bottom: 4px;"><?= htmlspecialchars($act['categoria_nombre']) ?></span>
-                                    <h3 style="font-size: 18px; color: var(--terracota); margin-bottom: 6px;"><?= htmlspecialchars($act['titulo']) ?></h3>
-                                    <p style="font-size: 13px; color: var(--texto-gris); margin-bottom: 12px;">
+                                    <span class="activity-category"><?= htmlspecialchars($act['categoria_nombre']) ?></span>
+                                    <h3 class="activity-title"><?= htmlspecialchars($act['titulo']) ?></h3>
+                                    <p class="activity-meta">
                                         <?= htmlspecialchars($act['municipio']) ?> · <?= htmlspecialchars($act['horario'] ?? 'Horario a consultar') ?>
                                     </p>
-                                    <p style="font-size: 18px; font-weight: 700; color: var(--terracota); margin-top: auto; margin-bottom: 14px;">
-                                        <?= number_format((float)$act['precio'], 0) ?> € <span style="font-size: 13px; font-weight: 400; color: var(--texto-gris);">/ mes</span>
+                                    <p class="activity-price">
+                                        <?= number_format((float)$act['precio'], 0) ?> € <span>/ mes</span>
                                     </p>
 
                                     <div style="display: flex; flex-direction: column; gap: 8px;">
-                                        <a href="detalle.php?id=<?= $idAct ?>" class="btn btn-primary btn-full" style="text-align: center;">
+                                        <a href="detalle.php?id=<?= $idAct ?>" class="btn btn-primary btn-full">
                                             Ver detalle
                                         </a>
 
@@ -193,3 +196,4 @@ require_once __DIR__ . '/../includes/header.php';
 </main>
 
 <?php require_once __DIR__ . '/../includes/footer.php'; ?>
+

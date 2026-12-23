@@ -20,7 +20,7 @@ if (!$actividad) {
     exit;
 }
 
-// Imágenes por categoría (las mismas que en index.php)
+// Imágenes por categoría (coinciden con index.php y catalogo.php)
 $imagenesCategoria = [
     1 => 'https://images.unsplash.com/photo-1612872087720-bb876e2e67d1?auto=format&fit=crop&w=800&q=80', // Deportes (Voleibol)
     2 => 'https://images.unsplash.com/photo-1513364776144-60967b0f800f?auto=format&fit=crop&w=800&q=80', // Artes plásticas y Talleres
@@ -92,7 +92,7 @@ require_once __DIR__ . '/../includes/header.php';
             <span><?= htmlspecialchars($actividad['titulo']) ?></span>
         </p>
 
-        <div style="display: grid; grid-template-columns: 1.5fr 1fr; gap: 32px; align-items: start;">
+        <div class="detalle-layout">
             <!-- Columna izquierda: información principal -->
             <div>
                 <div style="height: 280px; background: var(--bg-beige); border-radius: 16px; overflow: hidden; margin-bottom: 20px;">
@@ -171,18 +171,18 @@ require_once __DIR__ . '/../includes/header.php';
                 <h3 style="font-size: 16px; color: var(--texto-oscuro); margin-bottom: 12px;">Contactar / Solicitar plaza</h3>
 
                 <?php if ($mensajeExito !== ''): ?>
-                    <div role="status" style="background: #E6F4EA; border: 1px solid #2D6A4F; color: #1E4620; padding: 12px; border-radius: 10px; font-size: 13px; margin-bottom: 16px;">
+                    <div role="status" class="alert-success">
                         <?= htmlspecialchars($mensajeExito) ?>
                     </div>
                 <?php endif; ?>
 
                 <?php if ($mensajeError !== ''): ?>
-                    <div role="alert" style="background: #FDE8E8; border: 1px solid #C2410C; color: #9B1C1C; padding: 12px; border-radius: 10px; font-size: 13px; margin-bottom: 16px;">
+                    <div role="alert" class="alert-error">
                         <?= htmlspecialchars($mensajeError) ?>
                     </div>
                 <?php endif; ?>
 
-                <form action="detalle.php?id=<?= $id ?>" method="POST" style="display: flex; flex-direction: column; gap: 12px;">
+                <form action="detalle.php?id=<?= $id ?>" method="POST" novalidate style="display: flex; flex-direction: column; gap: 12px;">
                     <div>
                         <label for="nombre_remitente" style="display:block; font-size:12px; font-weight:600; color:var(--texto-gris); margin-bottom:4px;">Tu nombre *</label>
                         <input type="text" name="nombre_remitente" id="nombre_remitente" required
