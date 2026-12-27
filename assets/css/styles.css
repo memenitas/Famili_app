@@ -441,3 +441,8 @@ textarea:focus-visible {
         animation: none !important;
     }
 }
+/* Colores exactos del logo multicolor (cabecera y footer) */
+.logo .f1 { color: var(--naranja-coral) !important; }
+.logo .f2 { color: var(--naranja-durazno) !important; }
+.logo .f3 { color: var(--verde-bosque) !important; }
+.logo .f4 { color: var(--azul-acero) !important; }
